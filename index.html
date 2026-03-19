@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --border: #1f1f1f;
+      --accent: #e8ff47;
+      --accent-dim: rgba(232, 255, 71, 0.08);
+      --text: #e8e8e8;
+      --text-muted: #555;
+      --red: #ff4757;
+      --cyan: #00d4aa;
+      --orange: #ff8c42;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .layout {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 48px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 28px;
+      letter-spacing: -0.5px;
+      line-height: 1;
+    }
+
+    .logo span {
+      color: var(--accent);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      animation: pulse 2s infinite;
+    }
+
+    /* Section label */
+    .section-label {
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    /* Stats row */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin-bottom: 32px;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+
+    .stat {
+      background: var(--surface);
+      padding: 24px 20px;
+      position: relative;
+      overflow: hidden;
+      cursor: default;
+      transition: background 0.2s;
+    }
+
+    .stat:hover { background: #161616; }
+
+    .stat::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0;
+      height: 2px;
+      width: 0;
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+
+    .stat:hover::after { width: 100%; }
+
+    .stat-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .stat-label { color: var(--text-muted); font-size: 11px; }
+
+    .stat-value.up { color: var(--cyan); }
+    .stat-value.down { color: var(--red); }
+    .stat-value.warn { color: var(--orange); }
+
+    /* Main grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 24px;
+    }
+
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-title .badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      font-weight: 400;
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    /* Chart */
+    .chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 120px;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+
+    .bar-wrap {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .bar {
+      background: var(--accent-dim);
+      border: 1px solid rgba(232,255,71,0.15);
+      border-bottom: 2px solid var(--accent);
+      transition: background 0.2s, transform 0.2s;
+      cursor: pointer;
+      transform-origin: bottom;
+      animation: growUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .bar:hover {
+      background: rgba(232,255,71,0.15);
+      transform: scaleY(1.04);
+    }
+
+    .bar-label { font-size: 9px; color: var(--text-muted); text-align: center; }
+
+    /* Activity list */
+    .activity { animation: fadeUp 0.6s 0.25s ease both; }
+
+    .activity-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .activity-item:last-child { border-bottom: none; }
+
+    .activity-icon {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .activity-text { flex: 1; line-height: 1.5; }
+    .activity-text strong { color: var(--text); font-weight: 500; }
+    .activity-text span { color: var(--text-muted); font-size: 11px; display: block; }
+    .activity-time { color: var(--text-muted); font-size: 11px; white-space: nowrap; }
+
+    /* Form card */
+    .form-card { animation: fadeUp 0.6s 0.3s ease both; }
+
+    .field { margin-bottom: 16px; }
+
+    label {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea { resize: vertical; min-height: 80px; }
+
+    .btn-row { display: flex; gap: 8px; margin-top: 20px; }
+
+    .btn {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      padding: 10px 20px;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0a0a0a;
+      font-weight: 500;
+    }
+
+    .btn-primary:hover { opacity: 0.85; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover { color: var(--text); border-color: #333; }
+
+    /* Table */
+    .table-card { animation: fadeUp 0.6s 0.35s ease both; }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    th {
+      text-align: left;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 400;
+    }
+
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .pill {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 8px;
+      border: 1px solid;
+    }
+
+    .pill-green { color: var(--cyan); border-color: rgba(0,212,170,0.3); background: rgba(0,212,170,0.06); }
+    .pill-red { color: var(--red); border-color: rgba(255,71,87,0.3); background: rgba(255,71,87,0.06); }
+    .pill-yellow { color: var(--accent); border-color: rgba(232,255,71,0.3); background: rgba(232,255,71,0.06); }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    @keyframes growUp {
+      from { transform: scaleY(0); opacity: 0; }
+      to { transform: scaleY(1); opacity: 1; }
+    }
+
+    @media (max-width: 800px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+
+    <header>
+      <div>
+        <div class="logo">CTRL<span>.</span>PANEL</div>
+      </div>
+      <div class="status-row">
+        <div class="dot"></div>
+        <span>system operational — v2.4.1</span>
+      </div>
+    </header>
+
+    <!-- Stats -->
+    <div class="section-label">Overview</div>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-value up">98.2%</div>
+        <div class="stat-label">uptime</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">4,821</div>
+        <div class="stat-label">requests / min</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value warn">142ms</div>
+        <div class="stat-label">avg latency</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value down">3 errors</div>
+        <div class="stat-label">last 24h</div>
+      </div>
+    </div>
+
+    <!-- Main grid -->
+    <div class="grid">
+
+      <!-- Chart card -->
+      <div class="card" style="animation: fadeUp 0.6s 0.2s ease both;">
+        <div class="card-title">
+          Request Volume
+          <span class="badge">last 7 days</span>
+        </div>
+        <div class="chart" id="chart"></div>
+      </div>
+
+      <!-- Activity -->
+      <div class="card activity">
+        <div class="card-title">Activity</div>
+        <div class="activity-item">
+          <div class="activity-icon">↑</div>
+          <div class="activity-text">
+            <strong>Deploy #418 pushed</strong>
+            <span>production — 3 services</span>
+          </div>
+          <div class="activity-time">2m ago</div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-icon" style="color:var(--red)">!</div>
+          <div class="activity-text">
+            <strong>Error spike detected</strong>
+            <span>api-gateway / 5xx</span>
+          </div>
+          <div class="activity-time">18m ago</div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-icon" style="color:var(--cyan)">✓</div>
+          <div class="activity-text">
+            <strong>Health check passed</strong>
+            <span>all nodes responding</span>
+          </div>
+          <div class="activity-time">1h ago</div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-icon">⟳</div>
+          <div class="activity-text">
+            <strong>Cert auto-renewed</strong>
+            <span>*.domain.io — 90d</span>
+          </div>
+          <div class="activity-time">3h ago</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom grid -->
+    <div class="grid">
+
+      <!-- Table -->
+      <div class="card table-card">
+        <div class="card-title">
+          Services
+          <span class="badge">12 total</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Region</th>
+              <th>Latency</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>api-gateway</td>
+              <td>us-east-1</td>
+              <td>84ms</td>
+              <td><span class="pill pill-green">healthy</span></td>
+            </tr>
+            <tr>
+              <td>auth-service</td>
+              <td>us-east-1</td>
+              <td>112ms</td>
+              <td><span class="pill pill-green">healthy</span></td>
+            </tr>
+            <tr>
+              <td>data-pipeline</td>
+              <td>eu-west-2</td>
+              <td>201ms</td>
+              <td><span class="pill pill-yellow">degraded</span></td>
+            </tr>
+            <tr>
+              <td>cdn-edge</td>
+              <td>global</td>
+              <td>12ms</td>
+              <td><span class="pill pill-green">healthy</span></td>
+            </tr>
+            <tr>
+              <td>worker-queue</td>
+              <td>us-west-2</td>
+              <td>—</td>
+              <td><span class="pill pill-red">down</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Form -->
+      <div class="card form-card">
+        <div class="card-title">New Deployment</div>
+        <div class="field">
+          <label>Service Name</label>
+          <input type="text" placeholder="e.g. api-gateway" />
+        </div>
+        <div class="field">
+          <label>Environment</label>
+          <select>
+            <option>production</option>
+            <option>staging</option>
+            <option>development</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Release Notes</label>
+          <textarea placeholder="Describe this deployment..."></textarea>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="handleDeploy(this)">Deploy</button>
+          <button class="btn btn-ghost">Cancel</button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    // Build bar chart
+    const data = [62, 45, 78, 91, 55, 83, 100];
+    const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const chart = document.getElementById('chart');
+
+    data.forEach((val, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'bar-wrap';
+
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      bar.style.height = val + '%';
+      bar.style.animationDelay = (i * 0.05) + 's';
+      bar.title = `${val}% capacity`;
+
+      const lbl = document.createElement('div');
+      lbl.className = 'bar-label';
+      lbl.textContent = labels[i];
+
+      wrap.appendChild(bar);
+      wrap.appendChild(lbl);
+      chart.appendChild(wrap);
+    });
+
+    // Deploy button feedback
+    function handleDeploy(btn) {
+      const original = btn.textContent;
+      btn.textContent = 'Deploying...';
+      btn.style.opacity = '0.6';
+      btn.disabled = true;
+      setTimeout(() => {
+        btn.textContent = '✓ Deployed';
+        btn.style.opacity = '1';
+        btn.style.background = 'var(--cyan)';
+        setTimeout(() => {
+          btn.textContent = original;
+          btn.style.background = '';
+          btn.disabled = false;
+        }, 2000);
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
